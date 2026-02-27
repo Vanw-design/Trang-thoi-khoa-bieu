@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Thời Khóa Biểu</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #4e73df, #1cc88a);
+    margin: 0;
+    padding: 20px;
+    color: #333;
+}
+
+.container {
+    background: white;
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1 {
+    text-align: center;
+    color: #4e73df;
+}
+
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+form input, form select {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+}
+
+.add-btn { background: #1cc88a; }
+.edit-btn { background: #f6c23e; }
+.delete-btn { background: #e74a3b; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+th {
+    background: #4e73df;
+    color: white;
+}
+
+.summary {
+    margin-top: 20px;
+    background: #f8f9fc;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+    form {
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>📚 Thời Khóa Biểu</h1>
+
+<form id="scheduleForm">
+    <input type="text" id="subject" placeholder="Tên môn" required>
+    
+    <select id="day">
+        <option value="2">Thứ 2</option>
+        <option value="3">Thứ 3</option>
+        <option value="4">Thứ 4</option>
+        <option value="5">Thứ 5</option>
+        <option value="6">Thứ 6</option>
+        <option value="7">Thứ 7</option>
+    </select>
+
+    <input type="number" id="start" placeholder="Tiết bắt đầu" min="1" max="12" required>
+    <input type="number" id="end" placeholder="Tiết kết thúc" min="1" max="12" required>
+
+    <button type="submit" class="add-btn">Thêm</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Môn</th>
+            <th>Thứ</th>
+            <th>Tiết</th>
+            <th>Thao tác</th>
+        </tr>
+    </thead>
+    <tbody id="scheduleTable"></tbody>
+</table>
+
+<div class="summary">
+    <h3>📊 Tổng số tiết mỗi môn:</h3>
+    <ul id="totalList"></ul>
+</div>
+
+</div>
+
+<script>
+let schedules = JSON.parse(localStorage.getItem("schedules")) || [];
+let editIndex = null;
+
+const form = document.getElementById("scheduleForm");
+const table = document.getElementById("scheduleTable");
+const totalList = document.getElementById("totalList");
+
+function saveData() {
+    localStorage.setItem("schedules", JSON.stringify(schedules));
+}
+
+function render() {
+    table.innerHTML = "";
+    let totals = {};
+
+    schedules.forEach((item, index) => {
+        let row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${item.subject}</td>
+            <td>Thứ ${item.day}</td>
+            <td>${item.start} - ${item.end}</td>
+            <td>
+                <button class="edit-btn" onclick="edit(${index})">Sửa</button>
+                <button class="delete-btn" onclick="removeItem(${index})">Xóa</button>
+            </td>
+        `;
+        table.appendChild(row);
+
+        let periodCount = item.end - item.start + 1;
+        totals[item.subject] = (totals[item.subject] || 0) + periodCount;
+    });
+
+    totalList.innerHTML = "";
+    for (let subject in totals) {
+        let li = document.createElement("li");
+        li.textContent = subject + ": " + totals[subject] + " tiết";
+        totalList.appendChild(li);
+    }
+
+    saveData();
+}
+
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    let subject = document.getElementById("subject").value;
+    let day = document.getElementById("day").value;
+    let start = parseInt(document.getElementById("start").value);
+    let end = parseInt(document.getElementById("end").value);
+
+    if (start > end) {
+        alert("Tiết bắt đầu phải nhỏ hơn hoặc bằng tiết kết thúc!");
+        return;
+    }
+
+    let data = { subject, day, start, end };
+
+    if (editIndex !== null) {
+        schedules[editIndex] = data;
+        editIndex = null;
+    } else {
+        schedules.push(data);
+    }
+
+    form.reset();
+    render();
+});
+
+function edit(index) {
+    let item = schedules[index];
+    document.getElementById("subject").value = item.subject;
+    document.getElementById("day").value = item.day;
+    document.getElementById("start").value = item.start;
+    document.getElementById("end").value = item.end;
+    editIndex = index;
+}
+
+function removeItem(index) {
+    if (confirm("Bạn có chắc muốn xóa?")) {
+        schedules.splice(index, 1);
+        render();
+    }
+}
+
+render();
+</script>
+
+</body>
+</html>
